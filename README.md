@@ -1,13 +1,34 @@
 # ESP32 Smart Irrigation
 
-A local-access irrigation-controller prototype integrating soil moisture measurement, ultrasonic tank level sensing and relay-based pump control. The ESP32 hosts a local Arabic web interface for configuration, status and history.
+**Soil moisture + tank level → configurable watering controller**
 
-## Features
-- Automatic watering with configurable soil thresholds, water level interlock and watering/soak cycle.
-- Manual, automatic and off modes.
-- Editable relay polarity, hysteresis and persistent configuration using Preferences.
-- Local status and limited ring-buffer history (120 records).
-- Access-point based UI; no cloud server required.
+An ESP32 firmware prototype that combines two sensor inputs, explicit operating modes and a local Arabic dashboard. It demonstrates how a small controller can separate sensing, control decisions, configuration and status/history rather than hard-coding a single threshold.
+
+[**Open the interactive browser preview →**](https://boodybo.github.io/esp32-smart-irrigation/) · [Preview source](docs/index.html)
+
+> **Browser preview only.** It does not communicate with physical hardware.
+
+## What this project demonstrates
+
+- Median ADC sampling and ultrasonic distance measurement.
+- Hysteresis, a low-water interlock, watering/soak cycles, and manual/automatic/off states.
+- Persistent configuration with Preferences and a 120-record history.
+- REST-style local routes for status, history, settings and actions.
+
+## Firmware overview
+
+```text
+Soil ADC / ultrasonic → sampleSensors() → control() → pump relay
+                                 ↓
+                           logSample() → dashboard
+                 Preferences ← config/actions ← local browser
+```
+
+- [`SmartIrrigation_V12/SmartIrrigation_V12.ino`](SmartIrrigation_V12/SmartIrrigation_V12.ino)
+
+## Scope and hardware requirements
+
+A local-access irrigation-controller prototype integrating soil moisture measurement, ultrasonic tank level sensing and relay-based pump control. The ESP32 hosts a local Arabic web interface for configuration, status and history.
 
 ## Hardware (as configured in the firmware)
 | Signal | GPIO |
@@ -29,8 +50,6 @@ Use an appropriate relay driver, rated supply and protection for the pump; never
 ## Status
 Source based on the local V12 implementation. AP name and password have been replaced with generic demo values for publication. Compiled successfully locally using Arduino CLI, the classic ESP32 Dev Module target (esp32:esp32:esp32), and Arduino-ESP32 core 3.3.8. Not hardware-tested or flashed in this preparation pass. Prototype, not a certified or production-ready controller.
 
-## Interactive simulation
-
-[Open the verified GitHub Pages simulation](https://boodybo.github.io/esp32-smart-irrigation/)
+## Browser demonstration
 
 Open docs/index.html in a modern browser for a standalone demonstration with fabricated sample readings. The demo replaces device API calls with a local mock and blocks network connections via browser Content Security Policy. Controls change simulation state only and cannot operate hardware; no session data is collected or transmitted. JavaScript parsing and simulated routes were tested using Node.js. The demo is also available on GitHub Pages.
