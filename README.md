@@ -28,3 +28,7 @@ Use an appropriate relay driver, rated supply and protection for the pump; never
 
 ## Status
 Source based on the local V12 implementation. AP name and password have been replaced with generic demo values for publication. Compiled successfully locally using Arduino CLI, the classic ESP32 Dev Module target (esp32:esp32:esp32), and Arduino-ESP32 core 3.3.8. Not hardware-tested or flashed in this preparation pass. Prototype, not a certified or production-ready controller.
+
+## Interactive simulation
+
+Open docs/index.html in a modern browser for a standalone demonstration with fabricated sample readings. The demo replaces device API calls with a local mock and blocks network connections via browser Content Security Policy. Controls change simulation state only and cannot operate hardware; no session data is collected or transmitted. JavaScript parsing and simulated routes were tested using Node.js. GitHub Pages deployment is separate.
