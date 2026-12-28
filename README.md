@@ -1,36 +1,84 @@
 # ESP32 Smart Irrigation
 
-**Soil moisture + tank level → configurable watering controller**
+![System overview: soil and tank inputs, control decisions, and relay/dashboard outputs](readme-assets/overview.svg)
 
-An ESP32 firmware prototype that combines two sensor inputs, explicit operating modes and a local Arabic dashboard. It demonstrates how a small controller can separate sensing, control decisions, configuration and status/history rather than hard-coding a single threshold.
+**Embedded systems · Sensor fusion · ESP32 local web interface**
 
-[**Open the interactive browser preview →**](https://boodybo.github.io/esp32-smart-irrigation/) · [Preview source](docs/index.html)
+[**Explore the interactive browser demo →**](https://boodybo.github.io/esp32-smart-irrigation/) · [Firmware](SmartIrrigation_V12/SmartIrrigation_V12.ino) · [Demo source](docs/index.html)
 
-> **Browser preview only.** It does not communicate with physical hardware.
+> [!NOTE]
+> The browser demo is a standalone simulation with fabricated readings. It cannot operate a real pump, connect to devices or transmit session data.
 
-## What this project demonstrates
+## 01 · System architecture
 
-- Median ADC sampling and ultrasonic distance measurement.
-- Hysteresis, a low-water interlock, watering/soak cycles, and manual/automatic/off states.
-- Persistent configuration with Preferences and a 120-record history.
-- REST-style local routes for status, history, settings and actions.
+Two sensor channels feed a state-based controller. A separate local interface handles settings, status and logging.
 
-## Firmware overview
-
-```text
-Soil ADC / ultrasonic → sampleSensors() → control() → pump relay
-                                 ↓
-                           logSample() → dashboard
-                 Preferences ← config/actions ← local browser
+```mermaid
+flowchart LR
+    A["Soil moisture ADC"]:::input --> C["sampleSensors()<br/>Median ADC and percent"]:::logic
+    B["Ultrasonic tank sensor"]:::input --> C
+    C --> D["control()<br/>Mode, demand, timers"]:::logic
+    E["Preferences<br/>Calibration and settings"]:::data --> D
+    D --> F["Pump relay output"]:::output
+    D --> G["Status and reason"]:::output
+    C --> H["120-record history"]:::data
+    G --> H
+    H --> I["Local Arabic dashboard"]:::output
+    G --> I
+    I --> J["Configuration and manual requests"]:::input
+    J --> E
+    J --> D
+    classDef input fill:#123E43,stroke:#2DD4BF,color:#E6FFFB,stroke-width:2px
+    classDef logic fill:#173C62,stroke:#60A5FA,color:#EFF6FF,stroke-width:2px
+    classDef data fill:#553E20,stroke:#F59E0B,color:#FFF7DB,stroke-width:2px
+    classDef output fill:#184A36,stroke:#4ADE80,color:#ECFDF5,stroke-width:2px
+    classDef guard fill:#334155,stroke:#94A3B8,color:#F1F5F9,stroke-width:2px
 ```
 
-- [`SmartIrrigation_V12/SmartIrrigation_V12.ino`](SmartIrrigation_V12/SmartIrrigation_V12.ino)
+**Diagram legend:** 🟩 Input · 🟦 Processing · 🟨 Configuration / storage · 🟢 Output · ◼ Constraint
 
-## Scope and hardware requirements
+## 02 · Control flow
 
-A local-access irrigation-controller prototype integrating soil moisture measurement, ultrasonic tank level sensing and relay-based pump control. The ESP32 hosts a local Arabic web interface for configuration, status and history.
+This is a **simplified firmware state flow**, not a wiring diagram or safety certification.
 
-## Hardware (as configured in the firmware)
+```mermaid
+flowchart TD
+    S["Control tick"]:::input --> M{"Manual mode?"}:::logic
+    M -- Yes --> R["Apply manual pump request"]:::output
+    M -- No --> O{"Storage OK and mode enabled?"}:::logic
+    O -- No --> X["Stop pump / show reason"]:::guard
+    O -- Yes --> V{"Sensors valid and water adequate?"}:::logic
+    V -- No --> X
+    V -- Yes --> W{"Pump already running?"}:::logic
+    W -- Yes --> T{"Burst elapsed or demand ended?"}:::logic
+    T -- No --> K["Keep watering"]:::output
+    T -- Yes --> P["Stop pump and evaluate cycle state"]:::logic
+    W -- No --> Y{"Demand, soak and cycle limits permit?"}:::logic
+    P --> Y
+    Y -- Yes --> Z["Start watering cycle"]:::output
+    Y -- No --> Q["Remain stopped / report reason"]:::guard
+    classDef input fill:#123E43,stroke:#2DD4BF,color:#E6FFFB,stroke-width:2px
+    classDef logic fill:#173C62,stroke:#60A5FA,color:#EFF6FF,stroke-width:2px
+    classDef data fill:#553E20,stroke:#F59E0B,color:#FFF7DB,stroke-width:2px
+    classDef output fill:#184A36,stroke:#4ADE80,color:#ECFDF5,stroke-width:2px
+    classDef guard fill:#334155,stroke:#94A3B8,color:#F1F5F9,stroke-width:2px
+```
+
+> [!IMPORTANT]
+> Manual mode follows the manual pump request independently of automatic sensor and storage checks. Test with the pump disconnected and provide independent hardware protection.
+
+## 03 · Controller capabilities
+
+| Feature | Implementation |
+| --- | --- |
+| Sensor acquisition | Median ADC soil sampling; ultrasonic distance measurement |
+| Automatic operation | Soil hysteresis, tank-level interlock, watering/soak cycles and cycle limit |
+| Modes | Automatic, manual and off |
+| Local interface | Arabic browser panel; status, history, configuration and action routes |
+| Persistence | Preferences configuration and a 120-record ring buffer |
+
+## 04 · Hardware interface
+
 | Signal | GPIO |
 | --- | --- |
 | Analog soil moisture | 32 |
@@ -38,18 +86,24 @@ A local-access irrigation-controller prototype integrating soil moisture measure
 | Ultrasonic TRIG | 25 |
 | Ultrasonic ECHO | 26 |
 
-Use an appropriate relay driver, rated supply and protection for the pump; never connect motor power directly to ESP32. The ESP32's GPIOs are 3.3 V; level-shift a 5 V ultrasonic ECHO before connecting.
+Use an appropriate relay driver, rated supply and protection for the pump; never connect motor power directly to ESP32. The GPIOs are 3.3 V; level-shift a 5 V ultrasonic ECHO before connecting.
 
-## Getting started
+## 05 · Build and try
+
 1. Install Arduino IDE and the ESP32 Arduino board package.
-2. Open SmartIrrigation_V12/SmartIrrigation_V12.ino and select your compatible ESP32 board.
-3. Set a new private AP_PASS (the repository contains an intentionally non-secret example password); adapt pins, relay polarity and calibration for your own hardware.
-4. Build/upload and connect to the Smart-Irrigation access point, then open its local IP (typically 192.168.4.1).
-5. Calibrate tank depth, sensor limits and relay polarity with the pump disconnected, then check the control logic with safe supervised loads.
+2. Open [`SmartIrrigation_V12.ino`](SmartIrrigation_V12/SmartIrrigation_V12.ino) and select your compatible ESP32 board.
+3. Set a new private AP_PASS (the published example is intentionally non-secret); adapt pins, relay polarity and sensor calibration.
+4. Build and run on a supervised test bench, with the pump disconnected. Connect to the device access point and open the local IP (typically `192.168.4.1`).
+5. Verify tank depth, sensor limits, relay polarity and state transitions using safe test loads before any physical pump use.
 
-## Status
-Source based on the local V12 implementation. AP name and password have been replaced with generic demo values for publication. Compiled successfully locally using Arduino CLI, the classic ESP32 Dev Module target (esp32:esp32:esp32), and Arduino-ESP32 core 3.3.8. Not hardware-tested or flashed in this preparation pass. Prototype, not a certified or production-ready controller.
+For a zero-hardware introduction: open [`docs/index.html`](docs/index.html) or the [live simulation](https://boodybo.github.io/esp32-smart-irrigation/). The JavaScript uses local mock routes and a network-blocking Content Security Policy.
 
-## Browser demonstration
+## 06 · Verification and boundaries
 
-Open docs/index.html in a modern browser for a standalone demonstration with fabricated sample readings. The demo replaces device API calls with a local mock and blocks network connections via browser Content Security Policy. Controls change simulation state only and cannot operate hardware; no session data is collected or transmitted. JavaScript parsing and simulated routes were tested using Node.js. The demo is also available on GitHub Pages.
+| Check | Status |
+| --- | --- |
+| Arduino CLI compilation | **Passed**: ESP32 Dev Module, Arduino-ESP32 core 3.3.8 |
+| Standalone UI JavaScript / mock routes | **Passed** syntax and simulated-route checks |
+| Hardware flashing, real pump or sensor calibration | **Not verified** in this preparation pass |
+
+Source based on the local V12 implementation. AP name and password were replaced by generic demo values for publication. This is an educational prototype, not a certified or production-ready water controller.
