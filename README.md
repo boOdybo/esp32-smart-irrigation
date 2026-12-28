@@ -14,7 +14,7 @@
 Two sensor channels feed a state-based controller. A separate local interface handles settings, status and logging.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Soil moisture ADC"]:::input --> C["sampleSensors()<br/>Median ADC and percent"]:::logic
     B["Ultrasonic tank sensor"]:::input --> C
     C --> D["control()<br/>Mode, demand, timers"]:::logic
@@ -35,7 +35,7 @@ flowchart LR
     classDef guard fill:#334155,stroke:#94A3B8,color:#F1F5F9,stroke-width:2px
 ```
 
-**Diagram legend:** 🟩 Input · 🟦 Processing · 🟨 Configuration / storage · 🟢 Output · ◼ Constraint
+**Color key:** Teal = input · Blue = processing · Amber = settings/storage · Green = output · Slate = constraints
 
 ## 02 · Control flow
 
