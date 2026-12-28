@@ -31,4 +31,6 @@ Source based on the local V12 implementation. AP name and password have been rep
 
 ## Interactive simulation
 
-Open docs/index.html in a modern browser for a standalone demonstration with fabricated sample readings. The demo replaces device API calls with a local mock and blocks network connections via browser Content Security Policy. Controls change simulation state only and cannot operate hardware; no session data is collected or transmitted. JavaScript parsing and simulated routes were tested using Node.js. GitHub Pages deployment is separate.
+[Open the verified GitHub Pages simulation](https://boodybo.github.io/esp32-smart-irrigation/)
+
+Open docs/index.html in a modern browser for a standalone demonstration with fabricated sample readings. The demo replaces device API calls with a local mock and blocks network connections via browser Content Security Policy. Controls change simulation state only and cannot operate hardware; no session data is collected or transmitted. JavaScript parsing and simulated routes were tested using Node.js. The demo is also available on GitHub Pages.
